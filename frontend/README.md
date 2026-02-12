@@ -1,21 +1,35 @@
-# Future Wallet Frontend
+# Future Wallet — Frontend
 
-This directory is reserved for the **frontend** application of the Future Wallet project.
+A **diary-style** web interface for the Future Wallet financial simulation engine.
 
-Recommended stack:
-- React + TypeScript
-- Vite (or Next.js) as the build tool
-- A charting library (e.g. Recharts, ECharts, or Plotly) for time-series visuals
+## Design
 
-## Suggested bootstrap (manual step)
+- Paper texture background (`Texturelabs_Paper_360L.jpg`)
+- Serif typography (Cormorant Garamond, Libre Baskerville)
+- Sepia/cream color palette
+- Journal-like layout with margins and stamps
 
-From the repository root, you can create a React + Vite app into this folder with:
+## Demo mode
+
+**No backend?** Click **Try Demo** to explore the full UI with realistic mock data. The frontend works without the backend.
+
+## Run
+
+1. Optional: Start the backend (from project root):
+   ```bash
+   uvicorn backend.api:app --reload
+   ```
+
+2. Start the frontend:
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+3. Open http://localhost:5173
+
+## Build
 
 ```bash
-npm create vite@latest frontend -- --template react-ts
-cd frontend
-npm install
+npm run build
 ```
-
-Then configure the app to talk to the FastAPI backend running on `http://localhost:8000`.
-

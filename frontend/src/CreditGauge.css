@@ -1,0 +1,38 @@
+.credit-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.gauge-track {
+  height: 8px;
+  background: rgba(139, 115, 85, 0.15);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.gauge-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.gauge-value {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.gauge-number {
+  font-family: 'Caveat', cursive;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #2c1810;
+}
+
+.gauge-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #5c4033;
+}

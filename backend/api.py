@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import List
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from future_wallet.engine import SimulationEngine
@@ -31,6 +32,13 @@ from future_wallet.standard_components import (
 )
 
 app = FastAPI(title="Future Wallet Simulation API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class AssetInput(BaseModel):
@@ -84,6 +92,11 @@ class SimulationResponse(BaseModel):
     final_liquidity_ratio: Decimal
     final_cash: dict[str, Decimal]
     is_bankrupt: bool
+    nav_trajectory: List[float] = []
+    liquidity_ratio_trajectory: List[float] = []
+    credit_score_trajectory: List[float] = []
+    shock_resilience_trajectory: List[float] = []
+    collapse_timing_density: List[float] = []
 
 
 @app.get("/health")
@@ -177,6 +190,12 @@ def simulate(req: SimulationRequest) -> SimulationResponse:
     packet = build_output_packet(result)
     final_state = result.states[-1]
 
+    nav_traj = [float(v) for v in packet.nav_trajectory]
+    liq_traj = [float(v) for v in packet.liquidity_ratio_trajectory]
+    credit_traj = [float(v) for v in packet.credit_score_trajectory]
+    rsi_traj = [float(v) for v in packet.shock_resilience_trajectory]
+    collapse_density = [float(v) for v in packet.collapse_timing_density]
+
     return SimulationResponse(
         final_balance_expected=packet.final_balance_expected,
         final_balance_5th=packet.final_balance_5th,
@@ -189,4 +208,9 @@ def simulate(req: SimulationRequest) -> SimulationResponse:
         final_liquidity_ratio=final_state.liquidity_ratio,
         final_cash=final_state.cash,
         is_bankrupt=final_state.is_bankrupt,
+        nav_trajectory=nav_traj,
+        liquidity_ratio_trajectory=liq_traj,
+        credit_score_trajectory=credit_traj,
+        shock_resilience_trajectory=rsi_traj,
+        collapse_timing_density=collapse_density,
     )

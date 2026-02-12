@@ -44,13 +44,24 @@ python -m examples.load_kaggle_dataset
 
 Datasets are fetched programmatically via `kagglehub`—no manual download. Place `kaggle.json` in `~/.kaggle/` (or `%USERPROFILE%\.kaggle\` on Windows). The jacksoncrow/stock-market-dataset is used as the default; adapt `future_wallet/data_loaders.py` for other datasets.
 
+## Full stack (backend + frontend)
+
+1. Start backend:
+   ```bash
+   uvicorn backend.api:app --reload
+   ```
+
+2. Start frontend (in `frontend/`):
+   ```bash
+   cd frontend && npm install && npm run dev
+   ```
+
+3. Open http://localhost:5173 — diary-style simulation UI with paper texture.
+
 ## Project Structure
 
-- `future_wallet/`
-  - Core engine, models, and components
-- `examples/`
-  - Example scripts demonstrating how to run simulations
-
-This repository is currently in the **scaffolding** phase; the next steps are to
-implement the core state models and the simulation engine loop.
+- `future_wallet/` — Core engine, models, and components
+- `backend/` — FastAPI service
+- `frontend/` — React + Vite diary UI
+- `examples/` — Example scripts
 
