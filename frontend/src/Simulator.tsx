@@ -61,8 +61,8 @@ export function Simulator({ onResult, loading, setLoading }: Props) {
 
   return (
     <section className="diary-entry">
-      <h2 className="entry-title">Today&apos;s Entry</h2>
-      <p className="entry-date">What does your financial future look like?</p>
+      <h2 className="entry-title">Simulation</h2>
+      <p className="entry-date">Configure your scenario and project your financial trajectory.</p>
 
       <form onSubmit={handleSubmit} className="diary-form">
         <div className="form-row">

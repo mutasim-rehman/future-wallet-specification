@@ -6,14 +6,20 @@ import {
   Bar,
   LineChart,
   Line,
+  ComposedChart,
   XAxis,
   YAxis,
   ResponsiveContainer,
   Tooltip,
   CartesianGrid,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
 } from 'recharts'
 import type { SimulationResponse } from './api'
 import { AnimatedNumber } from './AnimatedNumber'
+import { MarketPanel } from './MarketPanel'
 import './Dashboard.css'
 
 interface Props {
@@ -41,6 +47,34 @@ export function Dashboard({ data, isDemo }: Props) {
   const creditData = (data.credit_score_trajectory?.length ? data.credit_score_trajectory : padCredit(data.final_credit_score, 90)).map((v, i) => ({ day: i, value: v }))
   const rsiData = (data.shock_resilience_trajectory?.length ? data.shock_resilience_trajectory : padRatio(0.7, 90)).map((v, i) => ({ day: i, value: v * 100 }))
   const collapseData = (data.collapse_timing_density?.length ? data.collapse_timing_density : []).map((v, i) => ({ day: i, value: v }))
+
+  const nav5th = data.nav_5th_trajectory ?? navData.map((d) => d.value * 0.9)
+  const nav95th = data.nav_95th_trajectory ?? navData.map((d) => d.value * 1.1)
+  const balanceBandData = navData.map((d, i) => ({
+    day: d.day,
+    expected: d.value,
+    p5: nav5th[i],
+    p95: nav95th[i],
+    band: (nav95th[i] ?? d.value * 1.1) - (nav5th[i] ?? d.value * 0.9),
+  }))
+
+  const dailyChangeData = navData.length > 1
+    ? navData.slice(1).map((d, i) => ({ day: d.day, change: d.value - navData[i].value }))
+    : []
+
+  const cashFlowPieData =
+    data.income_total != null && data.expense_total != null
+      ? [
+          { name: 'Income', value: data.income_total, color: '#059669' },
+          { name: 'Expenses', value: data.expense_total, color: '#dc2626' },
+        ]
+      : null
+
+  const cashPieData = Object.entries(data.final_cash).map(([ccy, amt], i) => {
+    const amtNum = typeof amt === 'number' ? amt : parseFloat(String(amt))
+    const colors = ['#0d9488', '#d97706', '#059669', '#0891b2']
+    return { name: ccy, value: amtNum, color: colors[i % colors.length] }
+  })
 
   const vibe = VIBE_CONFIG[data.financial_vibe] ?? { label: data.financial_vibe, color: 'var(--text-muted)' }
 
@@ -99,15 +133,15 @@ export function Dashboard({ data, isDemo }: Props) {
             <AreaChart data={navData}>
               <defs>
                 <linearGradient id="navGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6366f1" stopOpacity={0.4} />
-                  <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#0d9488" stopOpacity={0.4} />
+                  <stop offset="100%" stopColor="#0d9488" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={11} />
               <YAxis stroke="var(--text-muted)" fontSize={11} tickFormatter={(v) => `$${v}`} />
               <Tooltip content={<NavTooltip />} />
-              <Area type="monotone" dataKey="value" stroke="#6366f1" fill="url(#navGrad)" strokeWidth={2} />
+              <Area type="monotone" dataKey="value" stroke="#0d9488" fill="url(#navGrad)" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -120,7 +154,7 @@ export function Dashboard({ data, isDemo }: Props) {
               <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={11} />
               <YAxis domain={[300, 850]} stroke="var(--text-muted)" fontSize={11} />
               <Tooltip content={<CreditTooltip />} />
-              <Line type="monotone" dataKey="value" stroke="#22c55e" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="value" stroke="#059669" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -133,7 +167,7 @@ export function Dashboard({ data, isDemo }: Props) {
               <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={11} />
               <YAxis domain={[0, 100]} stroke="var(--text-muted)" fontSize={11} tickFormatter={(v) => `${v}%`} />
               <Tooltip content={<PctTooltip />} />
-              <Line type="monotone" dataKey="value" stroke="#f59e0b" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="value" stroke="#d97706" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -144,18 +178,124 @@ export function Dashboard({ data, isDemo }: Props) {
             <AreaChart data={liqData}>
               <defs>
                 <linearGradient id="liqGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.3} />
-                  <stop offset="100%" stopColor="#06b6d4" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#0891b2" stopOpacity={0.3} />
+                  <stop offset="100%" stopColor="#0891b2" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={11} />
               <YAxis domain={[0, 100]} stroke="var(--text-muted)" fontSize={11} tickFormatter={(v) => `${v}%`} />
               <Tooltip content={<PctTooltip />} />
-              <Area type="monotone" dataKey="value" stroke="#06b6d4" fill="url(#liqGrad)" strokeWidth={2} />
+              <Area type="monotone" dataKey="value" stroke="#0891b2" fill="url(#liqGrad)" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
+
+        <div className="chart-card large">
+          <h3>Balance Confidence Band (5th – 95th percentile)</h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <ComposedChart data={balanceBandData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="bandFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0d9488" stopOpacity={0.25} />
+                  <stop offset="100%" stopColor="#0d9488" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={11} />
+              <YAxis stroke="var(--text-muted)" fontSize={11} tickFormatter={(v) => `$${v}`} />
+              <Tooltip
+                content={({ active, payload }) =>
+                  active && payload?.length ? (
+                    <div className="chart-tooltip">
+                      Day {(payload[0] as { payload: { day: number } })?.payload?.day}: Expected ${(payload[1]?.value as number)?.toLocaleString(undefined, { maximumFractionDigits: 0 })} (5th: ${(payload[0]?.value as number)?.toLocaleString(undefined, { maximumFractionDigits: 0 })} – 95th: ${(payload[2]?.value as number)?.toLocaleString(undefined, { maximumFractionDigits: 0 })})
+                    </div>
+                  ) : null
+                }
+              />
+              <Area type="monotone" dataKey="p5" stackId="band" stroke="none" fill="var(--bg-elevated)" />
+              <Area type="monotone" dataKey="band" stackId="band" stroke="none" fill="url(#bandFill)" />
+              <Line type="monotone" dataKey="p5" stroke="#94a3b8" strokeWidth={1} strokeDasharray="4 2" dot={false} />
+              <Line type="monotone" dataKey="expected" stroke="#0d9488" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="p95" stroke="#94a3b8" strokeWidth={1} strokeDasharray="4 2" dot={false} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="chart-card">
+          <h3>Daily NAV Change</h3>
+          <ResponsiveContainer width="100%" height={180}>
+            <BarChart data={dailyChangeData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={11} />
+              <YAxis stroke="var(--text-muted)" fontSize={11} tickFormatter={(v) => `$${v}`} />
+              <Tooltip
+                content={({ active, payload }) =>
+                  active && payload?.[0] ? (
+                    <div className="chart-tooltip">
+                      Day {payload[0].payload.day}: ${(payload[0].value as number) >= 0 ? '+' : ''}{(payload[0].value as number).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                    </div>
+                  ) : null
+                }
+              />
+              <Bar dataKey="change" fill="#d97706" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {cashFlowPieData && (
+          <div className="chart-card">
+            <h3>Cash Flow (Income vs Expenses)</h3>
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie
+                  data={cashFlowPieData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={50}
+                  outerRadius={70}
+                  paddingAngle={2}
+                  dataKey="value"
+                  nameKey="name"
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                >
+                  {cashFlowPieData.map((entry, i) => (
+                    <Cell key={i} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(v: number) => `$${v.toLocaleString(undefined, { maximumFractionDigits: 0 })}`} />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+
+        {cashPieData.length > 0 && (
+          <div className="chart-card">
+            <h3>Cash by Currency</h3>
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie
+                  data={cashPieData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={50}
+                  outerRadius={70}
+                  paddingAngle={2}
+                  dataKey="value"
+                  nameKey="name"
+                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                >
+                  {cashPieData.map((entry, i) => (
+                    <Cell key={i} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(v: number) => `$${v.toLocaleString(undefined, { maximumFractionDigits: 0 })}`} />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        )}
 
         {collapseData.length > 0 && collapseData.some((d) => d.value > 0) && (
           <div className="chart-card full">
@@ -184,6 +324,8 @@ export function Dashboard({ data, isDemo }: Props) {
           ))}
         </div>
       </div>
+
+      <MarketPanel />
     </div>
   )
 }

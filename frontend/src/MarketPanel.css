@@ -1,0 +1,217 @@
+.market-panel {
+  margin-top: 1.75rem;
+  padding: 1.25rem 1.15rem 1.3rem;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.04), rgba(248, 250, 252, 0.9));
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.market-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.market-header h3 {
+  margin: 0 0 0.15rem 0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  font-family: 'Syne', 'DM Sans', sans-serif;
+}
+
+.market-header p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.market-tag {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #0f172a;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: rgba(15, 23, 42, 0.02);
+  white-space: nowrap;
+}
+
+.market-ticker-strip {
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.market-ticker-marquee {
+  display: inline-flex;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  min-width: 100%;
+  animation: tickerScroll 18s linear infinite;
+}
+
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.market-ticker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.ticker-symbol {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #0f172a;
+}
+
+.ticker-price {
+  font-size: 0.75rem;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.ticker-change {
+  font-size: 0.7rem;
+}
+
+.ticker-change.up {
+  color: #059669;
+}
+
+.ticker-change.down {
+  color: #dc2626;
+}
+
+.market-body {
+  display: grid;
+  grid-template-columns: 1.8fr 1.2fr;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.market-chart-card {
+  padding: 0.75rem 0.8rem 0.7rem;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.market-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.45rem;
+}
+
+.chart-title {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.chart-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.chart-unit {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.market-chart {
+  height: 140px;
+}
+
+.market-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+}
+
+.market-mini-card {
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.mini-symbol {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.mini-name {
+  font-size: 0.8rem;
+  color: #0f172a;
+}
+
+.mini-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 0.1rem;
+}
+
+.mini-price {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+}
+
+.mini-change {
+  font-size: 0.75rem;
+}
+
+.mini-change.up {
+  color: #16a34a;
+}
+
+.mini-change.down {
+  color: #dc2626;
+}
+
+.mini-bar-track {
+  margin-top: 0.35rem;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(226, 232, 240, 0.9);
+  overflow: hidden;
+}
+
+.mini-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0d9488, #22c55e);
+  transition: width 0.4s ease-out;
+}
+
+@media (max-width: 900px) {
+  .market-body {
+    grid-template-columns: 1fr;
+  }
+}
+

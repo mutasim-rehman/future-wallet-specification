@@ -56,6 +56,12 @@ export interface SimulationResponse {
   credit_score_trajectory?: number[];
   shock_resilience_trajectory?: number[];
   collapse_timing_density?: number[];
+  /** Demo: balance confidence band trajectories */
+  nav_5th_trajectory?: number[];
+  nav_95th_trajectory?: number[];
+  /** Demo: cash flow summary for pie chart */
+  income_total?: number;
+  expense_total?: number;
 }
 
 export async function runSimulation(req: SimulationRequest): Promise<SimulationResponse> {
@@ -79,6 +85,8 @@ export function generateMockResult(req: SimulationRequest): SimulationResponse {
   const dailyVolatility = 0.002;
 
   const navTrajectory: number[] = [];
+  const nav5thTrajectory: number[] = [];
+  const nav95thTrajectory: number[] = [];
   const liqTrajectory: number[] = [];
   let nav = initial;
 
@@ -87,6 +95,8 @@ export function generateMockResult(req: SimulationRequest): SimulationResponse {
     nav += dailyDrift + (Math.random() - 0.5) * nav * dailyVolatility;
     nav = Math.max(nav, 0);
     navTrajectory.push(nav);
+    nav5thTrajectory.push(nav * (0.88 + (d / numDays) * 0.06));
+    nav95thTrajectory.push(nav * (1.05 + (d / numDays) * 0.08));
     liqTrajectory.push(nav > 0 ? 0.5 + Math.random() * 0.5 : 0);
   }
 
@@ -101,6 +111,10 @@ export function generateMockResult(req: SimulationRequest): SimulationResponse {
   const creditTraj = navTrajectory.map((_, i) => creditScore * (0.85 + (i / numDays) * 0.2) + (Math.random() - 0.5) * 20);
   const rsiTraj = liqTrajectory.map((l) => Math.min(1, Math.max(0, l * 1.2 + (Math.random() - 0.5) * 0.2)));
   const collapseDensity = isBankrupt ? Array(numDays).fill(0).map((_, i) => (i === numDays - 1 ? 1 : 0)) : [];
+
+  const numMonths = Math.ceil(numDays / 30);
+  const incomeTotal = income * numMonths;
+  const expenseTotal = expense * numMonths;
 
   return {
     final_balance_expected: finalNav,
@@ -119,5 +133,9 @@ export function generateMockResult(req: SimulationRequest): SimulationResponse {
     credit_score_trajectory: creditTraj,
     shock_resilience_trajectory: rsiTraj,
     collapse_timing_density: collapseDensity,
+    nav_5th_trajectory: nav5thTrajectory,
+    nav_95th_trajectory: nav95thTrajectory,
+    income_total: incomeTotal,
+    expense_total: expenseTotal,
   };
 }

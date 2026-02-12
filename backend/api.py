@@ -97,6 +97,8 @@ class SimulationResponse(BaseModel):
     credit_score_trajectory: List[float] = []
     shock_resilience_trajectory: List[float] = []
     collapse_timing_density: List[float] = []
+    income_total: float | None = None
+    expense_total: float | None = None
 
 
 @app.get("/health")
@@ -190,6 +192,14 @@ def simulate(req: SimulationRequest) -> SimulationResponse:
     packet = build_output_packet(result)
     final_state = result.states[-1]
 
+    num_months = (cfg.num_days + 29) // 30
+    income_total = sum(
+        float(f.amount) * num_months for f in req.cash_flows if f.flow_type == "income"
+    ) or None
+    expense_total = sum(
+        float(f.amount) * num_months for f in req.cash_flows if f.flow_type == "expense"
+    ) or None
+
     nav_traj = [float(v) for v in packet.nav_trajectory]
     liq_traj = [float(v) for v in packet.liquidity_ratio_trajectory]
     credit_traj = [float(v) for v in packet.credit_score_trajectory]
@@ -213,4 +223,6 @@ def simulate(req: SimulationRequest) -> SimulationResponse:
         credit_score_trajectory=credit_traj,
         shock_resilience_trajectory=rsi_traj,
         collapse_timing_density=collapse_density,
+        income_total=income_total,
+        expense_total=expense_total,
     )
