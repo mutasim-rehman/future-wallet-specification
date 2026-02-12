@@ -44,10 +44,17 @@ class AssetPosition:
     locked_until: Optional[date] = None
     allocation_tag: Optional[str] = None  # e.g. "emergency_fund"
     sale_penalty_rate: Decimal = Decimal("0.0")  # fraction lost on forced sale
+    cost_basis: Optional[Decimal] = None  # per-unit cost for tax (realized gains)
 
     @property
     def market_value(self) -> Decimal:
         return self.units * self.unit_price
+
+    def is_liquidatable(self, as_of: date) -> bool:
+        """True if asset can be sold (not locked, not allocation-bound)."""
+        if self.locked_until and as_of < self.locked_until:
+            return False
+        return True
 
 
 @dataclass
@@ -63,6 +70,7 @@ class Debt:
     next_due_date: date
     term_end_date: Optional[date] = None
     is_delinquent: bool = False
+    accrued_interest: Decimal = Decimal("0.0")  # interest accrued since last payment
 
 
 class CashFlowType(str, Enum):
@@ -128,6 +136,13 @@ class WalletState:
     is_bankrupt: bool = False
     first_collapse_day_index: Optional[int] = None
 
+    # Tax and realized gains (for taxation component)
+    realized_gains_ytd: Decimal = Decimal("0.0")  # in base currency
+    cumulative_deficit: Decimal = Decimal("0.0")  # for recovery slope
+
+    # Rolling history for behavioral metrics (last N days)
+    nav_history: List[Decimal] = field(default_factory=list)
+
 
 @dataclass
 class Environment:
@@ -169,5 +184,40 @@ class ScenarioInputs:
 
     initial_state: WalletState
     cash_flows: List[CashFlowStream] = field(default_factory=list)
+
+
+@dataclass
+class SimulationOutputPacket:
+    """Required output schema per spec Table 1."""
+
+    # Finality: statistical distribution of final state
+    final_balance_expected: Decimal
+    final_balance_5th: Decimal
+    final_balance_95th: Decimal
+
+    # Risk: bankruptcy probability and timing
+    collapse_probability: Decimal
+    collapse_timing_density: List[Decimal]  # per-day or bucketed density
+
+    # Health: qualitative status
+    financial_vibe: str
+    pet_state: str
+
+    # Scores: credit and RSI evolution
+    credit_score_trajectory: List[Decimal]
+    shock_resilience_trajectory: List[Decimal]
+
+    # Assets: NAV and liquidity
+    nav_trajectory: List[Decimal]
+    liquidity_ratio_trajectory: List[Decimal]
+
+
+@dataclass
+class SimulationSnapshot:
+    """Immutable snapshot for branching; includes RNG state for determinism."""
+
+    day_index: int
+    state: WalletState
+    rng_state: object  # numpy bit_generator.state
 
 

@@ -22,10 +22,16 @@ from future_wallet.models import (
     SimulationConfig,
     WalletState,
 )
+from future_wallet.output import build_output_packet
 from future_wallet.standard_components import (
     AssetValuationComponent,
+    BehavioralMetricsComponent,
     CashFlowComponent,
+    CreditScoreComponent,
+    DebtPaymentComponent,
     FxNavAndLiquidityComponent,
+    LiquidationComponent,
+    TaxationComponent,
 )
 
 
@@ -66,8 +72,10 @@ def main() -> None:
                 units=Decimal("10"),
                 unit_price=Decimal("100.00"),
                 category=AssetCategory.VOLATILE,
+                cost_basis=Decimal("100.00"),
             )
         ],
+        credit_score=Decimal("700"),
     )
 
     # Monthly salary (income) and rent (expense) in different currencies.
@@ -94,19 +102,24 @@ def main() -> None:
 
     engine = SimulationEngine(config=cfg)
     engine.add_component(CashFlowComponent(name="cash_flows", flows=flows))
-    engine.add_component(AssetValuationComponent())
-    engine.add_component(FxNavAndLiquidityComponent(base_currency=cfg.base_currency))
+    engine.add_component(DebtPaymentComponent(name="debt_payment", base_currency=cfg.base_currency))
+    engine.add_component(LiquidationComponent(name="liquidation", base_currency=cfg.base_currency))
+    engine.add_component(AssetValuationComponent(name="asset_valuation"))
+    engine.add_component(FxNavAndLiquidityComponent(name="fx_nav_liquidity", base_currency=cfg.base_currency))
+    engine.add_component(TaxationComponent(name="taxation"))
+    engine.add_component(CreditScoreComponent(name="credit_score", base_currency=cfg.base_currency))
+    engine.add_component(BehavioralMetricsComponent(name="behavioral_metrics"))
 
     environments = build_environments(cfg)
     result = engine.run(initial_state, environments)
+    packet = build_output_packet(result)
 
     final_state = result.states[-1]
     print(f"Final NAV in {cfg.base_currency} after {cfg.num_days} days: {final_state.net_asset_value}")
     print(f"Final liquidity ratio: {final_state.liquidity_ratio}")
+    print(f"Financial vibe: {packet.financial_vibe}, Pet state: {packet.pet_state}")
+    print(f"Credit score: {final_state.credit_score}")
     print(f"Final cash balances: {final_state.cash}")
-    print("Final asset prices:")
-    for asset in final_state.assets:
-        print(f"  {asset.name}: {asset.unit_price} {asset.currency} per unit")
 
 
 if __name__ == "__main__":
